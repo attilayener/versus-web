@@ -5,6 +5,7 @@ import { safeNextPath } from '@/lib/redirect'
 import { jsonResponse, mockFetch, renderApp } from '@/test/utils'
 
 const user = { id: 1, username: 'shuttle_ace', display_name: 'Shuttle Ace', must_change_password: false, created_at: null }
+const flaggedUser = { ...user, must_change_password: true }
 
 describe('route guards', () => {
   it('sends signed-out visitors to sign in, remembering where they were going', async () => {
@@ -32,6 +33,32 @@ describe('route guards', () => {
     renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Hi, Shuttle Ace' })).toBeInTheDocument()
+  })
+
+  it('sends players who must change their password to that screen', async () => {
+    mockFetch(() => jsonResponse({ data: flaggedUser }))
+
+    const { router } = renderApp('/')
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/change-password'))
+    expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument()
+  })
+
+  it('holds players on the change-password screen wherever they were going', async () => {
+    mockFetch(() => jsonResponse({ data: flaggedUser }))
+
+    const { router } = renderApp('/clubs/7?tab=members')
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/change-password'))
+  })
+
+  it('keeps sign out reachable while a password change is required', async () => {
+    mockFetch(() => jsonResponse({ data: flaggedUser }))
+
+    renderApp('/change-password')
+
+    expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Account menu for Shuttle Ace' })).toBeInTheDocument()
   })
 
   it('sends signed-in users away from sign in to their next page', async () => {

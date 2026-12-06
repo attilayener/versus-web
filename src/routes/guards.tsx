@@ -46,3 +46,17 @@ export function RequireGuest() {
 
   return <Outlet />
 }
+
+/**
+ * Holds a player the API flagged (`must_change_password`) on the change-password
+ * screen until they pick a new one: every other route in the app is off limits.
+ */
+export function RequirePasswordChange() {
+  const { data: user } = useCurrentUser()
+
+  if (user?.must_change_password) {
+    return <Navigate replace to="/change-password" />
+  }
+
+  return <Outlet />
+}
