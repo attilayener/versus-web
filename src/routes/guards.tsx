@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import { FullPageError, FullPageLoader } from '@/components/layout/FullPageStatus'
-import { useCurrentUser } from '@/lib/auth'
+import { isSignedOutState, useCurrentUser } from '@/lib/auth'
 import { safeNextPath } from '@/lib/redirect'
 
 /** Renders child routes for signed-in users; sends everyone else to sign in. */
@@ -29,8 +29,10 @@ export function RequireAuth() {
 export function RequireGuest() {
   const { data: user, isPending, isError, refetch } = useCurrentUser()
   const [searchParams] = useSearchParams()
+  const location = useLocation()
 
-  if (isPending) {
+  // Mid sign-out the old user is still cached for a moment; wait instead of bouncing back.
+  if (isPending || (user && isSignedOutState(location.state))) {
     return <FullPageLoader />
   }
 
